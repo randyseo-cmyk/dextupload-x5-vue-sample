@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
+  <title>게시판 파일 업로드</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f6fa; color: #222; }
+    header { background: #1e40af; color: #fff; padding: 18px 32px; font-size: 1.2rem; font-weight: 700; letter-spacing: -0.5px; }
+    .wrap { max-width: 860px; margin: 32px auto; padding: 0 16px; }
+
+    /* 탭 */
+    .tabs { display: flex; gap: 4px; margin-bottom: 0; }
+    .tab-btn { padding: 10px 22px; border: 1px solid #d1d5db; border-bottom: none; border-radius: 8px 8px 0 0; background: #e5e7eb; cursor: pointer; font-size: 0.92rem; font-weight: 600; color: #555; transition: background .15s; }
+    .tab-btn.active { background: #fff; color: #1e40af; border-color: #d1d5db; }
+
+    /* 카드 */
+    .card { background: #fff; border: 1px solid #d1d5db; border-radius: 0 8px 8px 8px; padding: 28px; margin-bottom: 28px; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    h2 { font-size: 1rem; font-weight: 700; color: #1e40af; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid #e0e7ff; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; color: #555; margin-bottom: 6px; }
+
+    /* dx5 컨테이너 */
+    .dx5-wrap { width: 100%; min-height: 260px; border: 2px dashed #93c5fd; border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
+
+    /* 버튼 */
+    .btn-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .btn { padding: 8px 18px; border: none; border-radius: 6px; cursor: pointer; font-size: 0.88rem; font-weight: 600; transition: background .15s; }
+    .btn-primary  { background: #2563eb; color: #fff; }
+    .btn-primary:hover  { background: #1d4ed8; }
+    .btn-success  { background: #059669; color: #fff; }
+    .btn-success:hover  { background: #047857; }
+    .btn-danger   { background: #dc2626; color: #fff; }
+    .btn-danger:hover   { background: #b91c1c; }
+    .btn-gray     { background: #e5e7eb; color: #333; }
+    .btn-gray:hover     { background: #d1d5db; }
+
+    /* 결과창 */
+    .result { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px 16px; font-size: 0.82rem; font-family: monospace; white-space: pre-wrap; word-break: break-all; min-height: 60px; color: #334155; }
+    .result.ok  { border-left: 4px solid #22c55e; }
+    .result.err { border-left: 4px solid #ef4444; }
+
+    /* 파일 목록 */
+    .file-list { list-style: none; margin-top: 12px; }
+    .file-list li { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border: 1px solid #e5e7eb; border-radius: 6px; margin-bottom: 6px; font-size: 0.85rem; background: #f9fafb; }
+    .file-list li .fname { flex: 1; color: #374151; }
+    .file-list li .fsize { color: #9ca3af; margin: 0 12px; font-size: 0.78rem; }
+    .file-list li .fdown { color: #2563eb; text-decoration: none; font-size: 0.8rem; }
+    .file-list li .fdown:hover { text-decoration: underline; }
+
+    /* 폼 */
+    input[type=text] { width: 100%; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.88rem; margin-bottom: 12px; }
+    .info-row { font-size: 0.8rem; color: #6b7280; margin-bottom: 14px; line-height: 1.6; }
+    .badge { display: inline-block; background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; border-radius: 4px; padding: 2px 8px; font-size: 0.75rem; font-weight: 700; margin-left: 6px; }
+    .badge-green { background: #f0fdf4; color: #166534; border-color: #bbf7d0; }
+    .prog-wrap { margin: 8px 0 12px; }
+    progress { width: 100%; height: 10px; border-radius: 5px; appearance: none; }
+    progress::-webkit-progress-bar { background: #e5e7eb; border-radius: 5px; }
+    progress::-webkit-progress-value { background: #2563eb; border-radius: 5px; }
+  </style>
+</head>
+<body>
+  <header>📂 게시판 파일 업로드 (DEXTUpload X5 + JK)</header>
+  <div class="wrap">
+
+    <!-- 탭 -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('tab-oraf')">일반 업로드 (ORAF)</button>
+      <button class="tab-btn" onclick="switchTab('tab-exts')">대용량 업로드 (EXTS)</button>
+      <button class="tab-btn" onclick="switchTab('tab-files')">업로드된 파일 목록</button>
+    </div>
+
+    <!-- ── 탭1: 일반 업로드 (ORAF) ── -->
+    <div id="tab-oraf" class="card tab-content active">
+      <h2>일반 파일 업로드 <span class="badge">ORAF</span></h2>
+      <p class="info-row">
+        드래그&앤드롭 또는 클릭으로 파일을 추가하세요.<br>
+        여러 파일을 한 번에 전송합니다 · 최대 20MB/파일 · 최대 200MB 합계
+      </p>
+
+      <!-- dx5 컴포넌트 마운트 영역 -->
+      <div id="dx5-oraf-container" class="dx5-wrap"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btn-oraf-add">파일 추가</button>
+        <button class="btn btn-success" onclick="doUploadOraf()">업로드</button>
+        <button class="btn btn-danger"  onclick="doClearOraf()">전체 삭제</button>
+      </div>
+
+      <label>업로드 결과</label>
+      <pre id="result-oraf" class="result">대기 중...</pre>
+
+      <ul id="file-list-oraf" class="file-list"></ul>
+    </div>
+
+    <!-- ── 탭2: 대용량 업로드 (EXTS) ── -->
+    <div id="tab-exts" class="card tab-content">
+      <h2>대용량 파일 업로드 <span class="badge badge-green">EXTS</span></h2>
+      <p class="info-row">
+        파일을 청크(블록) 단위로 분할 전송합니다.<br>
+        개별 파일이 2GB를 초과해도 전송 가능 · 블록 크기 10MB
+      </p>
+
+      <div id="dx5-exts-container" class="dx5-wrap"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btn-exts-add">파일 추가</button>
+        <button class="btn btn-success" onclick="doUploadExts()">업로드</button>
+        <button class="btn btn-danger"  onclick="doClearExts()">전체 삭제</button>
+      </div>
+
+      <div class="prog-wrap" id="prog-wrap" style="display:none">
+        <progress id="prog-bar" value="0" max="100"></progress>
+        <span id="prog-text" style="font-size:0.8rem;color:#555;margin-left:8px;">0%</span>
+      </div>
+
+      <label>업로드 결과</label>
+      <pre id="result-exts" class="result">대기 중...</pre>
+    </div>
+
+    <!-- ── 탭3: 파일 목록 ── -->
+    <div id="tab-files" class="card tab-content">
+      <h2>업로드된 파일 목록</h2>
+      <div class="btn-row">
+        <button class="btn btn-gray" onclick="loadFileList()">🔄 새로고침</button>
+      </div>
+      <ul id="file-list-all" class="file-list">
+        <li style="color:#9ca3af;font-size:0.85rem;">업로드 후 새로고침을 누르세요.</li>
+      </ul>
+    </div>
+
+  </div><!-- /wrap -->
+
+  <!-- dx5 라이브러리 로드 -->
+  <script src="/dx5/dextuploadx5-configuration.js"></script>
+  <script src="/dx5/dextuploadx5.js"></script>
+  <script>
+    // ── 전역 파일 목록 (메모리) ──
+    var uploadedFiles = [];
+
+    // ── 탭 전환 ──
+    function switchTab(id) {
+      document.querySelectorAll('.tab-content').forEach(function(el) { el.classList.remove('active'); });
+      document.querySelectorAll('.tab-btn').forEach(function(el) { el.classList.remove('active'); });
+      document.getElementById(id).classList.add('active');
+      var idx = ['tab-oraf','tab-exts','tab-files'].indexOf(id);
+      document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+      if (id === 'tab-files') loadFileList();
+    }
+
+    // ── 공통 오류 콜백 ──
+    function onDX5Error(id, code, msg) {
+      alert('[' + id + '] Error ' + code + '\n' + msg);
+    }
+
+    // ────────────────────────────────────────────
+    // ORAF 컴포넌트
+    // ────────────────────────────────────────────
+    function onDX5Created(id) {
+      if (id === 'dx5-oraf') {
+        var dx = dx5.get(id);
+        dx.setUploadURL(dx5.canonicalize('/api/board/upload-x5'));
+      }
+      if (id === 'dx5-exts') {
+        var dx = dx5.get(id);
+        dx.setUploadURL(dx5.canonicalize('/api/board/upload-x5-ext'));
+        dx.setUploadMode('EXTS');
+        dx.setUploadBlockSize(10 * 1024 * 1024); // 10MB 청크
+      }
+    }
+
+    function onDX5UploadCompleted(id) {
+      if (id === 'dx5-oraf') {
+        var responses = dx5.get(id).getResponses();
+        // 응답: fileId;originalName;size (줄바꿈 구분 다중 파일)
+        var lines = (responses[0] || '').split('\n');
+        lines.forEach(function(line) {
+          var parts = line.split(';');
+          if (parts[0] !== 'ERROR' && parts.length >= 3) {
+            uploadedFiles.push({ fileId: parts[0], originalName: parts[1], size: parseInt(parts[2]) });
+          }
+        });
+        var el = document.getElementById('result-oraf');
+        el.textContent = responses[0] || '(응답 없음)';
+        el.className = 'result ' + (responses[0] && responses[0].indexOf('ERROR') < 0 ? 'ok' : 'err');
+        renderOrafList();
+      }
+    }
+
+    function onDX5UploadStopped(id) {
+      if (id === 'dx5-exts') {
+        document.getElementById('result-exts').textContent = '업로드가 중단되었습니다.';
+      }
+    }
+
+    // EXTS: 파일 1개씩 완료될 때마다 onDX5UploadCompleted 대신 응답이 쌓임
+    // 전체 완료 후 responses 배열 처리
+    function onDX5UploadCompleted(id) {
+      if (id === 'dx5-oraf') {
+        handleOrafCompleted(id);
+        return;
+      }
+      if (id === 'dx5-exts') {
+        handleExtsCompleted(id);
+        return;
+      }
+    }
+
+    function handleOrafCompleted(id) {
+      var responses = dx5.get(id).getResponses();
+      var lines = (responses[0] || '').split('\n');
+      lines.forEach(function(line) {
+        var p = line.split(';');
+        if (p[0] !== 'ERROR' && p.length >= 3) {
+          uploadedFiles.push({ fileId: p[0], originalName: p[1], size: parseInt(p[2]) });
+        }
+      });
+      var el = document.getElementById('result-oraf');
+      el.textContent = responses.join('\n') || '(응답 없음)';
+      el.className = 'result ' + (el.textContent.indexOf('ERROR') < 0 ? 'ok' : 'err');
+      renderOrafList();
+      document.getElementById('prog-wrap').style.display = 'none';
+    }
+
+    function handleExtsCompleted(id) {
+      var responses = dx5.get(id).getResponses();
+      // EXTS: 파일마다 응답 1개씩 배열에 쌓임
+      responses.forEach(function(resp) {
+        var p = (resp || '').split(';');
+        if (p[0] !== 'ERROR' && p.length >= 3) {
+          uploadedFiles.push({ fileId: p[0], originalName: p[1], size: parseInt(p[2]) });
+        }
+      });
+      var el = document.getElementById('result-exts');
+      el.textContent = responses.join('\n') || '(응답 없음)';
+      el.className = 'result ' + (el.textContent.indexOf('ERROR') < 0 ? 'ok' : 'err');
+      document.getElementById('prog-wrap').style.display = 'none';
+    }
+
+    // 업로드 진행률 (EXTS)
+    function onDX5UploadProgress(id, fileId, loaded, total) {
+      if (id !== 'dx5-exts') return;
+      var pct = total > 0 ? Math.round(loaded / total * 100) : 0;
+      var wrap = document.getElementById('prog-wrap');
+      wrap.style.display = 'flex';
+      wrap.style.alignItems = 'center';
+      document.getElementById('prog-bar').value = pct;
+      document.getElementById('prog-text').textContent = pct + '%';
+    }
+
+    // ── 버튼 핸들러 ──
+    function doUploadOraf() {
+      var dx = dx5.get('dx5-oraf');
+      if (dx.hasUploadableItems()) dx.upload('AUTO');
+      else alert('업로드할 파일을 먼저 추가하세요.');
+    }
+    function doClearOraf() { dx5.get('dx5-oraf').removeAll(); }
+
+    function doUploadExts() {
+      var dx = dx5.get('dx5-exts');
+      if (dx.hasUploadableItems()) dx.upload('AUTO');
+      else alert('업로드할 파일을 먼저 추가하세요.');
+    }
+    function doClearExts() { dx5.get('dx5-exts').removeAll(); }
+
+    // ── 파일 목록 렌더링 ──
+    function renderOrafList() {
+      renderFileList('file-list-oraf', uploadedFiles.slice(-20));
+    }
+
+    function loadFileList() {
+      renderFileList('file-list-all', uploadedFiles);
+    }
+
+    function renderFileList(listId, files) {
+      var ul = document.getElementById(listId);
+      if (!files || files.length === 0) {
+        ul.innerHTML = '<li style="color:#9ca3af;font-size:0.85rem;">파일이 없습니다.</li>';
+        return;
+      }
+      ul.innerHTML = '';
+      files.forEach(function(f) {
+        var li = document.createElement('li');
+        li.innerHTML =
+          '<span class="fname">📄 ' + escHtml(f.originalName) + '</span>' +
+          '<span class="fsize">' + fmtSize(f.size) + '</span>' +
+          '<a class="fdown" href="/api/board/files/' + encodeURIComponent(f.fileId) + '" target="_blank">다운로드</a>';
+        ul.appendChild(li);
+      });
+    }
+
+    function fmtSize(b) {
+      if (b < 1024) return b + ' B';
+      if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+      return (b/1048576).toFixed(1) + ' MB';
+    }
+    function escHtml(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    // ── dx5 컴포넌트 생성 ──
+    dx5.create({
+      id: 'dx5-oraf',
+      parentId: 'dx5-oraf-container',
+      btnFile: 'btn-oraf-add'
+    });
+
+    dx5.create({
+      id: 'dx5-exts',
+      parentId: 'dx5-exts-container',
+      btnFile: 'btn-exts-add'
+    });
+  </script>
+</body>
+</html>

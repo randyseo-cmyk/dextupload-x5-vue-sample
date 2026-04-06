@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
+  <title>일반게시판</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f6fa; color: #222; min-height: 100vh; }
+    nav { background: #1e3a8a; color: #fff; display: flex; align-items: center; padding: 0 32px; height: 56px; }
+    nav .logo { font-weight: 800; font-size: 1.05rem; margin-right: 32px; text-decoration: none; color: #fff; }
+    nav a { color: rgba(255,255,255,.75); text-decoration: none; font-size: 0.9rem; font-weight: 600; padding: 0 16px; height: 56px; display: flex; align-items: center; border-bottom: 3px solid transparent; transition: color .15s, border-color .15s; }
+    nav a:hover { color: #fff; }
+    nav a.active { color: #fff; border-bottom-color: #60a5fa; }
+    .wrap { max-width: 900px; margin: 32px auto; padding: 0 16px; }
+    .page-title { font-size: 1.5rem; font-weight: 800; color: #1e3a8a; margin-bottom: 24px; display: flex; align-items: center; gap: 10px; }
+    .badge-exts { background: #dcfce7; color: #166534; border: 1px solid #86efac; border-radius: 5px; padding: 2px 8px; font-size: 0.72rem; font-weight: 700; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+    .post-table { width: 100%; border-collapse: collapse; }
+    .post-table th { background: #f8fafc; padding: 12px 16px; text-align: left; font-size: 0.8rem; color: #64748b; font-weight: 700; border-bottom: 1px solid #e2e8f0; }
+    .post-table td { padding: 14px 16px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    .post-table tr:last-child td { border-bottom: none; }
+    .post-table tr:hover td { background: #f8fafc; }
+    .col-num    { width: 64px; color: #94a3b8; font-size: 0.82rem; text-align: center; }
+    .col-title a { color: #1e293b; text-decoration: none; font-weight: 600; font-size: 0.92rem; }
+    .col-title a:hover { color: #1e40af; }
+    .col-author { width: 100px; font-size: 0.82rem; color: #64748b; }
+    .col-date   { width: 110px; font-size: 0.8rem; color: #94a3b8; }
+    .col-attach { width: 40px; text-align: center; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .btn { padding: 8px 18px; border: none; border-radius: 7px; cursor: pointer; font-size: 0.87rem; font-weight: 700; transition: background .15s; }
+    .btn-primary { background: #2563eb; color: #fff; } .btn-primary:hover { background: #1d4ed8; }
+    .btn-danger  { background: #ef4444; color: #fff; } .btn-danger:hover  { background: #dc2626; }
+    .btn-gray    { background: #e2e8f0; color: #475569; } .btn-gray:hover { background: #cbd5e1; }
+    .btn-success { background: #059669; color: #fff; } .btn-success:hover { background: #047857; }
+    .btn-sm { padding: 5px 12px; font-size: 0.78rem; }
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 100; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 32px 16px; }
+    .modal-bg.open { display: flex; }
+    .modal { background: #fff; border-radius: 14px; width: 680px; max-width: 100%; box-shadow: 0 8px 40px rgba(0,0,0,.18); }
+    .modal-header { padding: 20px 24px 0; display: flex; justify-content: space-between; align-items: center; }
+    .modal-header h3 { font-size: 1.05rem; font-weight: 800; color: #1e3a8a; }
+    .modal-close { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: #94a3b8; }
+    .modal-close:hover { color: #475569; }
+    .modal-body { padding: 20px 24px 24px; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 0.82rem; font-weight: 700; color: #475569; margin-bottom: 6px; }
+    .form-control { width: 100%; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 7px; font-size: 0.9rem; outline: none; transition: border-color .15s; }
+    .form-control:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.12); }
+    textarea.form-control { min-height: 130px; resize: vertical; }
+    .form-row { display: flex; gap: 12px; }
+    .form-row .form-group { flex: 1; }
+    .dx5-wrap      { border: 2px dashed #86efac; border-radius: 8px; min-height: 200px; overflow: hidden; }
+    .dx5-wrap-view { border: 1px solid #e2e8f0; border-radius: 8px; min-height: 120px; overflow: hidden; background: #f8fafc; }
+    .section-label { font-size: 0.82rem; font-weight: 700; color: #475569; margin-bottom: 6px; }
+    .sub-info { font-size: 0.75rem; color: #94a3b8; margin-bottom: 8px; }
+    .prog-row { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; }
+    progress { flex: 1; height: 10px; border-radius: 5px; appearance: none; }
+    progress::-webkit-progress-bar   { background: #e5e7eb; border-radius: 5px; }
+    progress::-webkit-progress-value { background: #22c55e; border-radius: 5px; }
+    .detail-title   { font-size: 1.15rem; font-weight: 800; color: #1e293b; margin-bottom: 10px; }
+    .detail-meta    { font-size: 0.8rem; color: #94a3b8; margin-bottom: 18px; display: flex; gap: 16px; }
+    .detail-content { font-size: 0.92rem; color: #334155; line-height: 1.7; white-space: pre-wrap; border-top: 1px solid #f1f5f9; padding-top: 16px; margin-bottom: 16px; }
+    .empty   { text-align: center; padding: 60px 0; color: #94a3b8; font-size: 0.9rem; }
+    .loading { text-align: center; padding: 40px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+<nav>
+  <a href="/" class="logo">📂 게시판</a>
+  <a href="/notice/index.html">📢 공지사항</a>
+  <a href="/general/index.html" class="active">📝 일반게시판</a>
+</nav>
+
+<div class="wrap">
+  <div class="page-title">
+    <span>📝</span> 일반게시판
+    <span class="badge-exts">대용량 EXTS</span>
+  </div>
+  <div class="toolbar">
+    <span id="total-count" style="font-size:0.85rem;color:#64748b;"></span>
+    <button class="btn btn-primary" onclick="openWriteModal(null)">+ 글쓰기</button>
+  </div>
+  <div class="card">
+    <table class="post-table">
+      <thead>
+        <tr>
+          <th class="col-num">번호</th><th>제목</th>
+          <th class="col-attach">📎</th><th class="col-author">작성자</th>
+          <th class="col-date">날짜</th><th style="width:88px"></th>
+        </tr>
+      </thead>
+      <tbody id="post-list"><tr><td colspan="6" class="loading">불러오는 중...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══ 작성/수정 모달 ══ -->
+<div class="modal-bg" id="write-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="write-modal-title">게시글 작성</h3>
+      <button class="modal-close" onclick="closeModal('write-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="edit-post-id" />
+      <div class="form-row">
+        <div class="form-group" style="flex:3">
+          <label>제목 *</label>
+          <input class="form-control" id="f-title" placeholder="제목을 입력하세요" />
+        </div>
+        <div class="form-group" style="flex:1">
+          <label>작성자</label>
+          <input class="form-control" id="f-author" value="사용자" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>내용 *</label>
+        <textarea class="form-control" id="f-content" placeholder="내용을 입력하세요"></textarea>
+      </div>
+
+      <!-- 기존 첨부파일 (수정 시에만 표시) -->
+      <div id="existing-files-section" class="form-group" style="display:none">
+        <p class="section-label">기존 첨부파일</p>
+        <p class="sub-info">서버에 저장된 파일 목록입니다.</p>
+        <div id="dx5-view-write-container" class="dx5-wrap-view"></div>
+      </div>
+
+      <!-- 새 파일 추가 (EXTS 대용량) -->
+      <div class="form-group">
+        <label>첨부파일 추가 <span style="font-weight:400;color:#94a3b8">· 등록 버튼 클릭 시 자동 업로드 · 대용량 EXTS</span></label>
+        <p class="sub-info">드래그앤드롭 · 10MB 청크 분할 전송 · 2GB 초과 가능</p>
+        <div id="dx5-write-container" class="dx5-wrap"></div>
+        <div style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-gray btn-sm" id="btn-general-add">파일 추가</button>
+          <span id="upload-status" style="font-size:0.78rem;color:#16a34a;flex:1;"></span>
+        </div>
+        <div class="prog-row" id="prog-row" style="display:none;">
+          <progress id="prog-bar" value="0" max="100"></progress>
+          <span id="prog-pct" style="font-size:0.78rem;color:#555;white-space:nowrap;">0%</span>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <button class="btn btn-gray" onclick="closeModal('write-modal')">취소</button>
+        <button class="btn btn-primary" id="btn-submit" onclick="submitPost()">저장</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 상세 모달 ══ -->
+<div class="modal-bg" id="detail-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>게시글 상세</h3>
+      <button class="modal-close" onclick="closeModal('detail-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="detail-title"   class="detail-title"></div>
+      <div class="detail-meta">
+        <span id="detail-author"></span>
+        <span id="detail-date"></span>
+      </div>
+      <div id="detail-content" class="detail-content"></div>
+      <div id="detail-file-section" style="display:none">
+        <p class="section-label" style="margin-bottom:6px;">📎 첨부파일</p>
+        <div id="dx5-view-detail-container" class="dx5-wrap-view"></div>
+        <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-gray btn-sm" onclick="doDownload('dx5-general-view-detail','CHECKED',false)">선택 다운로드</button>
+          <button class="btn btn-gray btn-sm" onclick="doDownload('dx5-general-view-detail','CHECKED',true)">선택 일괄 다운로드</button>
+          <button class="btn btn-primary btn-sm" onclick="doDownload('dx5-general-view-detail','AUTO',true)">전체 다운로드</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
+        <button class="btn btn-gray btn-sm" id="btn-detail-edit">수정</button>
+        <button class="btn btn-danger btn-sm" id="btn-detail-delete">삭제</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/dx5/dextuploadx5-configuration.js"></script>
+<script src="/dx5/dextuploadx5.js"></script>
+<script>
+var API = '/api/posts';
+var _uploadedKeys  = [];
+var _pendingVfiles = null;
+var _currentPost   = null;
+
+/* ══ dx5 콜백 ══ */
+function onDX5Error(id, code, msg) {
+  if (code === 'ESVG-00038') return;
+  alert('[오류] ' + code + '\n' + msg);
+}
+
+function onDX5Created(id) {
+  // 업로드 컴포넌트: EXTS 설정
+  if (id === 'dx5-general-write') {
+    var dx = dx5.get(id);
+    dx.setUploadURL(dx5.canonicalize('/api/board/upload-x5-ext'));
+    dx.setUploadMode('EXTS');
+    dx.setUploadBlockSize(10 * 1024 * 1024);
+  }
+  // 뷰 컴포넌트: 대기 중인 가상 파일 추가
+  if ((id === 'dx5-general-view-write' || id === 'dx5-general-view-detail') && _pendingVfiles) {
+    var dx    = dx5.get(id);
+    var vlist = _pendingVfiles;
+    _pendingVfiles = null;
+    dx.setLimitMultiDownloadSize(300 * 1024 * 1024);
+    vlist.forEach(function(f) {
+      dx.addVirtualFile({
+        vindex  : f.fileId,
+        name    : f.originalName,
+        size    : parseInt(f.size) || 0,
+        downUrl : dx5.canonicalize('/api/board/files/' + encodeURIComponent(f.fileId)),
+        lock    : true
+      });
+    });
+  }
+}
+
+function onDX5UploadCompleted(id) {
+  if (id !== 'dx5-general-write') return;
+  document.getElementById('prog-row').style.display = 'none';
+  var responses = dx5.get(id).getResponses();
+  responses.forEach(function(resp) {
+    var p = (resp || '').split(';');
+    if (p[0] !== 'ERROR' && p.length >= 2) _uploadedKeys.push(p[0]);
+  });
+  document.getElementById('upload-status').textContent = '✅ ' + _uploadedKeys.length + '개 업로드 완료';
+  _doSave();
+}
+
+function onDX5UploadStopped(id) {
+  if (id !== 'dx5-general-write') return;
+  document.getElementById('prog-row').style.display = 'none';
+  document.getElementById('upload-status').textContent = '⚠️ 업로드가 중단되었습니다.';
+  document.getElementById('btn-submit').disabled = false;
+}
+
+function onDX5UploadProgress(id, fileId, loaded, total) {
+  if (id !== 'dx5-general-write') return;
+  var row = document.getElementById('prog-row');
+  row.style.display = 'flex';
+  var pct = total > 0 ? Math.round(loaded / total * 100) : 0;
+  document.getElementById('prog-bar').value = pct;
+  document.getElementById('prog-pct').textContent = pct + '%';
+}
+
+/* ══ 컴포넌트 재초기화 헬퍼 ══ */
+function _reinitWrite() {
+  try { dx5.destroy('dx5-general-write'); } catch(e) {}
+  document.getElementById('dx5-write-container').innerHTML = '';
+  dx5.create({ id: 'dx5-general-write', parentId: 'dx5-write-container', btnFile: 'btn-general-add' });
+}
+
+function _reinitView(containerId, dx5Id, files) {
+  try { dx5.destroy(dx5Id); } catch(e) {}
+  document.getElementById(containerId).innerHTML = '';
+  if (!files || files.length === 0) return;
+  _pendingVfiles = files;
+  dx5.create({ id: dx5Id, parentId: containerId });
+}
+
+/* ══ 모달 ══ */
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+/* ══ 글쓰기 / 수정 모달 열기 ══ */
+function openWriteModal(post) {
+  _uploadedKeys = [];
+  document.getElementById('edit-post-id').value          = post ? post.id      : '';
+  document.getElementById('write-modal-title').textContent = post ? '게시글 수정' : '게시글 작성';
+  document.getElementById('f-title').value               = post ? post.title   : '';
+  document.getElementById('f-author').value              = post ? post.author  : '사용자';
+  document.getElementById('f-content').value             = post ? post.content : '';
+  document.getElementById('upload-status').textContent   = '';
+  document.getElementById('btn-submit').disabled         = false;
+  document.getElementById('prog-row').style.display      = 'none';
+
+  // 업로드 컴포넌트 재초기화
+  _reinitWrite();
+
+  // 수정 시: 기존 파일 X5 뷰
+  var existSec = document.getElementById('existing-files-section');
+  if (post && post.files && post.files.length > 0) {
+    existSec.style.display = 'block';
+    _reinitView('dx5-view-write-container', 'dx5-general-view-write', post.files);
+  } else {
+    existSec.style.display = 'none';
+    try { dx5.destroy('dx5-general-view-write'); } catch(e) {}
+    document.getElementById('dx5-view-write-container').innerHTML = '';
+  }
+
+  openModal('write-modal');
+}
+
+/* ══ 저장 버튼 ══ */
+function submitPost() {
+  var title   = document.getElementById('f-title').value.trim();
+  var content = document.getElementById('f-content').value.trim();
+  if (!title || !content) { alert('제목과 내용을 입력하세요.'); return; }
+
+  var dx = dx5.get('dx5-general-write');
+  if (dx && dx.hasUploadableItems()) {
+    document.getElementById('btn-submit').disabled = true;
+    document.getElementById('upload-status').textContent = '⏳ 파일 업로드 중...';
+    dx.upload('AUTO');
+  } else {
+    _doSave();
+  }
+}
+
+function _doSave() {
+  var id      = document.getElementById('edit-post-id').value;
+  var title   = document.getElementById('f-title').value.trim();
+  var content = document.getElementById('f-content').value.trim();
+  var author  = document.getElementById('f-author').value.trim() || '사용자';
+
+  document.getElementById('btn-submit').disabled = false;
+  fetch(id ? API + '/' + id + '?type=general' : API + '?type=general', {
+    method  : id ? 'PUT' : 'POST',
+    headers : { 'Content-Type': 'application/json' },
+    body    : JSON.stringify({ title: title, content: content, author: author, fileKeys: _uploadedKeys.join(';') })
+  })
+  .then(function(r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(function() { closeModal('write-modal'); loadList(); })
+  .catch(function(e) { alert('저장 실패: ' + e.message); });
+}
+
+/* ══ 삭제 ══ */
+function deletePost(id) {
+  if (!confirm('삭제하시겠습니까?')) return;
+  fetch(API + '/' + id, { method: 'DELETE' })
+    .then(function() { loadList(); })
+    .catch(function(e) { alert('삭제 실패: ' + e.message); });
+}
+
+/* ══ 상세 모달 ══ */
+function openDetail(id) {
+  fetch(API + '/' + id)
+  .then(function(r) { return r.json(); })
+  .then(function(p) {
+    _currentPost = p;
+    document.getElementById('detail-title').textContent   = p.title;
+    document.getElementById('detail-author').textContent  = '✍️ ' + p.author;
+    document.getElementById('detail-date').textContent    = '🕐 ' + fmtDate(p.createdAt);
+    document.getElementById('detail-content').textContent = p.content;
+
+    var fileSection = document.getElementById('detail-file-section');
+    if (p.files && p.files.length > 0) {
+      fileSection.style.display = 'block';
+      _reinitView('dx5-view-detail-container', 'dx5-general-view-detail', p.files);
+    } else {
+      fileSection.style.display = 'none';
+      try { dx5.destroy('dx5-general-view-detail'); } catch(e) {}
+      document.getElementById('dx5-view-detail-container').innerHTML = '';
+    }
+
+    document.getElementById('btn-detail-edit').onclick = function() {
+      closeModal('detail-modal');
+      openWriteModal(_currentPost);
+    };
+    document.getElementById('btn-detail-delete').onclick = function() {
+      closeModal('detail-modal');
+      deletePost(_currentPost.id);
+    };
+
+    openModal('detail-modal');
+  });
+}
+
+/* ══ 목록 로드 ══ */
+function loadList() {
+  fetch(API + '?type=general')
+  .then(function(r) { return r.json(); })
+  .then(function(list) {
+    document.getElementById('total-count').textContent = '총 ' + list.length + '건';
+    var tbody = document.getElementById('post-list');
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="empty">등록된 게시글이 없습니다.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map(function(p, i) {
+      var hasFile = p.files && p.files.length > 0;
+      return '<tr>' +
+        '<td class="col-num">' + (list.length - i) + '</td>' +
+        '<td class="col-title"><a href="#" onclick="openDetail(\'' + p.id + '\');return false;">' + esc(p.title) + '</a></td>' +
+        '<td class="col-attach">' + (hasFile ? '📎' : '') + '</td>' +
+        '<td class="col-author">' + esc(p.author) + '</td>' +
+        '<td class="col-date">'   + fmtDate(p.createdAt) + '</td>' +
+        '<td><div style="display:flex;gap:4px;">' +
+          '<button class="btn btn-gray btn-sm" onclick=\'openWriteModal(' + JSON.stringify(p) + ')\'>수정</button>' +
+          '<button class="btn btn-danger btn-sm" onclick="deletePost(\'' + p.id + '\')">삭제</button>' +
+        '</div></td></tr>';
+    }).join('');
+  })
+  .catch(function() {
+    document.getElementById('post-list').innerHTML = '<tr><td colspan="6" class="empty">데이터를 불러올 수 없습니다.</td></tr>';
+  });
+}
+
+/* ══ 다운로드 ══ */
+function doDownload(dx5Id, flag, isMulti) {
+  var dx = dx5.get(dx5Id);
+  if (!dx) { alert('첨부파일 컴포넌트를 찾을 수 없습니다.'); return; }
+  dx.download(flag, isMulti === true);
+}
+
+/* ══ 유틸 ══ */
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function fmtDate(s) {
+  if (!s) return '';
+  try { return new Date(s).toLocaleDateString('ko-KR', { year:'2-digit', month:'2-digit', day:'2-digit' }); }
+  catch(e) { return s; }
+}
+
+loadList();
+</script>
+</body>
+</html>
